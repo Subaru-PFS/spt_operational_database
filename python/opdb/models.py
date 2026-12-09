@@ -1382,6 +1382,68 @@ class cobra_match(Base):
         self.flags = flags
 
 
+class mcs_home_reference(Base):
+    '''A cobraHome frame identified by the FIBER_REFERENCE of a calibration model.
+
+    One row per frame mcs identified this way, validated or not.  The reference positions (XML
+    frame, mm) are mapped onto the frame's spots by a polynomial fitted on the working cobras;
+    the frame's cobra_match rows hold the identification.  The latest validated row is the
+    current home reference; its pose is that of its mcs_exposure.
+    '''
+    __tablename__ = 'mcs_home_reference'
+
+    mcs_frame_id = Column(Integer, ForeignKey('mcs_exposure.mcs_frame_id'),
+                          primary_key=True, autoincrement=False,
+                          comment='MCS frame identifier as generated from Gen2')
+    calib_model = Column(String, nullable=False,
+                         comment='Calibration model whose FIBER_REFERENCE was mapped, e.g. ALL_20261208_03')
+    poly_order = Column(Integer, nullable=False,
+                        comment='Order of the polynomial from the model to the frame')
+    coeff_x = Column(ARRAY(FLOAT), nullable=False,
+                     comment='Coefficients of x [mm]: terms (x/200)^a (y/200)^(n-a), n = 0..order, a = 0..n')
+    coeff_y = Column(ARRAY(FLOAT), nullable=False,
+                     comment='Coefficients of y [mm], same terms as coeff_x')
+    match_radius_mm = Column(REAL, nullable=False,
+                             comment='Radius a mapped reference takes its spot within [mm]')
+    max_residual_mm = Column(REAL, nullable=False,
+                             comment='Residual beyond which a working cobra is left out of the fit [mm]')
+    n_working = Column(Integer, nullable=False,
+                       comment='Working cobras with a reference')
+    n_matched = Column(Integer, nullable=False,
+                       comment='Working cobras matched to their reference')
+    n_fit = Column(Integer, nullable=False,
+                   comment='Working cobras in the final fit')
+    n_clipped = Column(Integer, nullable=False,
+                       comment='Matched working cobras left out of the final fit')
+    rms_um = Column(REAL, nullable=False,
+                    comment='rms residual of the final fit [um]')
+    n_leftover = Column(Integer, nullable=False,
+                        comment='Cobras matched within their reach to a spot no reference took')
+    n_spots_left = Column(Integer, nullable=False,
+                          comment='Spots, fiducials excluded, matched to no cobra')
+    validated = Column(Boolean, nullable=False,
+                       comment='Whether the frame passed the checks and serves as the home reference')
+
+    def __init__(self, mcs_frame_id, calib_model, poly_order, coeff_x, coeff_y,
+                 match_radius_mm, max_residual_mm, n_working, n_matched, n_fit, n_clipped,
+                 rms_um, n_leftover, n_spots_left, validated):
+        self.mcs_frame_id = mcs_frame_id
+        self.calib_model = calib_model
+        self.poly_order = poly_order
+        self.coeff_x = coeff_x
+        self.coeff_y = coeff_y
+        self.match_radius_mm = match_radius_mm
+        self.max_residual_mm = max_residual_mm
+        self.n_working = n_working
+        self.n_matched = n_matched
+        self.n_fit = n_fit
+        self.n_clipped = n_clipped
+        self.rms_um = rms_um
+        self.n_leftover = n_leftover
+        self.n_spots_left = n_spots_left
+        self.validated = validated
+
+
 class fiducial_fiber_match(Base):
     '''Defines the status of each cobra at each step during convergence.
     '''
