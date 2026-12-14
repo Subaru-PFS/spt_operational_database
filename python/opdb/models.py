@@ -1444,6 +1444,76 @@ class mcs_home_reference(Base):
         self.validated = validated
 
 
+class plate_transform(Base):
+    '''The plate transform of a convergence: the anchor cobras' displacement from the home reference frame.
+
+    It is fitted after each frame on each anchor's median position over the convergence's frames so far.  method is
+    the transform at the end of the convergence: the last accepted fit, poly2 (two 2nd-order polynomials, clamped at
+    the hull) or none (no plate motion); without one, the anchors' median offset (offset) or none.  It was made when
+    n_frames_applied frames had been given.  settings says whether it was applied to the measured positions (apply)
+    and to how many cobras.  failure, anchor_kept and anchor_deleted_* describe the last fit, anchor_x_mm and
+    anchor_y_mm the anchors' median over all the frames; one value per anchor of the configuration, NaN where never
+    seen.
+    '''
+    __tablename__ = 'plate_transform'
+
+    pfs_visit_id = Column(Integer, ForeignKey('pfs_visit.pfs_visit_id'), primary_key=True, autoincrement=False,
+                          comment='Visit of the convergence')
+    ref_mcs_frame_id = Column(Integer, ForeignKey('mcs_home_reference.mcs_frame_id'), nullable=False,
+                              comment='Home reference frame the anchors are compared with')
+    calib_model = Column(String, nullable=False, comment='Calibration model of the reference')
+    method = Column(String, nullable=False, comment='Transform at the end: poly2, offset or none')
+    mcs_frame_ids = Column(ARRAY(Integer), nullable=False, comment='MCS frames of the convergence, in order')
+    n_frames_applied = Column(Integer, nullable=False,
+                              comment='Frames given when the transform was made; '
+                                      '0 if no fit was accepted and no offset taken')
+    params = Column(ARRAY(FLOAT), nullable=False,
+                    comment='Parameters: poly2 x terms then y terms in basis order; offset x, y [mm]')
+    hull_x_mm = Column(ARRAY(FLOAT), nullable=False,
+                       comment='Reference positions of the anchors the applied poly2 is clamped at, x [mm]')
+    hull_y_mm = Column(ARRAY(FLOAT), nullable=False,
+                       comment='Reference positions of the anchors the applied poly2 is clamped at, y [mm]')
+    failure = Column(String, comment='Why the last fit was refused; NULL if it was accepted')
+    anchor_cobra_id = Column(ARRAY(Integer), nullable=False, comment='Anchor cobras')
+    anchor_ref_x_mm = Column(ARRAY(FLOAT), nullable=False, comment='Anchors in the reference frame, x [mm]')
+    anchor_ref_y_mm = Column(ARRAY(FLOAT), nullable=False, comment='Anchors in the reference frame, y [mm]')
+    anchor_x_mm = Column(ARRAY(FLOAT), nullable=False, comment='Anchors\' median over the frames, x [mm]')
+    anchor_y_mm = Column(ARRAY(FLOAT), nullable=False, comment='Anchors\' median over the frames, y [mm]')
+    anchor_n_seen = Column(ARRAY(Integer), nullable=False, comment='Frames each anchor was seen in')
+    anchor_kept = Column(ARRAY(Boolean), nullable=False, comment='Anchors of the last fit')
+    anchor_deleted_x_mm = Column(ARRAY(FLOAT), nullable=False,
+                                 comment='Deleted residual of each anchor in the last fit, x [mm]')
+    anchor_deleted_y_mm = Column(ARRAY(FLOAT), nullable=False,
+                                 comment='Deleted residual of each anchor in the last fit, y [mm]')
+    settings = Column(JSONB, nullable=False,
+                      comment='Cuts and bounds of the fit, apply and cobras corrected, the fit numbers')
+
+    def __init__(self, pfs_visit_id, ref_mcs_frame_id, calib_model, method, mcs_frame_ids,
+                 n_frames_applied, params, hull_x_mm, hull_y_mm, failure, anchor_cobra_id, anchor_ref_x_mm,
+                 anchor_ref_y_mm, anchor_x_mm, anchor_y_mm, anchor_n_seen, anchor_kept, anchor_deleted_x_mm,
+                 anchor_deleted_y_mm, settings):
+        self.pfs_visit_id = pfs_visit_id
+        self.ref_mcs_frame_id = ref_mcs_frame_id
+        self.calib_model = calib_model
+        self.method = method
+        self.mcs_frame_ids = mcs_frame_ids
+        self.n_frames_applied = n_frames_applied
+        self.params = params
+        self.hull_x_mm = hull_x_mm
+        self.hull_y_mm = hull_y_mm
+        self.failure = failure
+        self.anchor_cobra_id = anchor_cobra_id
+        self.anchor_ref_x_mm = anchor_ref_x_mm
+        self.anchor_ref_y_mm = anchor_ref_y_mm
+        self.anchor_x_mm = anchor_x_mm
+        self.anchor_y_mm = anchor_y_mm
+        self.anchor_n_seen = anchor_n_seen
+        self.anchor_kept = anchor_kept
+        self.anchor_deleted_x_mm = anchor_deleted_x_mm
+        self.anchor_deleted_y_mm = anchor_deleted_y_mm
+        self.settings = settings
+
+
 class fiducial_fiber_match(Base):
     '''Defines the status of each cobra at each step during convergence.
     '''
